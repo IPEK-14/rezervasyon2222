@@ -229,7 +229,30 @@ function renderList() {
     return matchRoom && matchGuest;
   });
 
-  if (filtered.length === 0) {
+  // Kaydı olmayan odalar da listede görünsün (oda filtresi ve aramaya uyar)
+  const emptyCards = ROOMS.filter((room) => {
+    const matchRoom = activeRoomFilter === "ALL" || room === activeRoomFilter;
+    const matchQuery = !query || room.toLocaleLowerCase("tr").includes(query) || roomName(room).toLocaleLowerCase("tr").includes(query);
+    return matchRoom && matchQuery && !reservations.some((r) => r.room === room);
+  })
+    .map((room) => `
+        <article class="lot-kart">
+          <div class="lot-gorsel">
+            <img src="${ROOM_IMAGES[room]}" alt="${escapeHTML(roomName(room))}" />
+          </div>
+          <div class="lot-bilgi">
+            <span class="lot-no">${escapeHTML(roomName(room))}</span>
+            <h3>${t("Rezervasyon yok", "No reservation")}</h3>
+            <p class="lot-aciklama">${escapeHTML(priceText(room))}</p>
+          </div>
+          <div class="lot-fiyat-alani">
+            <button type="button" class="teklif-btn" onclick="bookRoom('${room}')">${t("Rezervasyon Yap", "Book Now")}</button>
+          </div>
+        </article>
+      `)
+    .join("");
+
+  if (filtered.length === 0 && !emptyCards) {
     listEl.innerHTML = `<div class="form-karti">${t("Bu filtrede kayıtlı rezervasyon bulunmuyor.", "No reservations match this filter.")}</div>`;
     return;
   }
@@ -263,9 +286,15 @@ function renderList() {
         </article>
       `;
     })
-    .join("");
-
+    .join("") + emptyCards;
 }
+
+window.bookRoom = function (room) {
+  roomEl.value = room;
+  updateLiveCheck();
+  form.scrollIntoView({ behavior: "smooth" });
+  guestEl.focus({ preventScroll: true });
+};
 
 window.deleteReservation = function (id) {
   reservations = reservations.filter((r) => r.id !== id);
